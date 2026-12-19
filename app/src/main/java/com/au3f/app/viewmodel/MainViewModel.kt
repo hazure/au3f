@@ -39,7 +39,7 @@ class MainViewModel(private val app: Application) : AndroidViewModel(app) {
                 val source = uri ?: demoUri ?: withContext(Dispatchers.IO) {
                     Uri.fromFile(BuiltinDemoTrack.create(app.cacheDir))
                 }.also { demoUri = it }
-                val title = if (uri == null) "内置示例 · 124 BPM" else withContext(Dispatchers.IO) {
+                val title = if (uri == null) "Chiptune Wave Demo (124 BPM)" else withContext(Dispatchers.IO) {
                     app.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
                         if (it.moveToFirst()) it.getString(0) else null
                     } ?: "本地音频"
@@ -70,12 +70,11 @@ class MainViewModel(private val app: Application) : AndroidViewModel(app) {
             gear.trigger(audio.bpm, strength)
             home.trigger(strength)
             play.trigger(strength)
-            wave.onBeat(strength)
         }
         gear.update(dt)
         home.update(dt)
         play.update(dt)
-        wave.update(dt, audio, player.isPlaying)
+        wave.update(audio, player.isPlaying, ui.waveformSmoothingEnabled)
         tick.longValue = now
         if (now - refreshed >= 200_000_000L) {
             refreshed = now

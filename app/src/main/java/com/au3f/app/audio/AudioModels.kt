@@ -8,7 +8,10 @@ class BeatEvent {
     var sequence = 0L
 }
 
+const val RAW_WAVEFORM_CAPTURE_SIZE = FFT_SIZE
+
 class AudioVisualState {
+    val rawWaveform = FloatArray(RAW_WAVEFORM_CAPTURE_SIZE)
     var timeUs = 0L
     var bass = 0f
     var mid = 0f
@@ -23,6 +26,7 @@ class AudioVisualState {
     val beat = BeatEvent()
 
     fun copyFrame(src: AudioVisualState) {
+        System.arraycopy(src.rawWaveform, 0, rawWaveform, 0, RAW_WAVEFORM_CAPTURE_SIZE)
         timeUs = src.timeUs
         bass = src.bass
         mid = src.mid

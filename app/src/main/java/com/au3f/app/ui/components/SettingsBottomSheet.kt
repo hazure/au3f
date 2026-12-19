@@ -26,7 +26,10 @@ fun SettingsBottomSheet(vm: MainViewModel, show: Boolean, close: () -> Unit) {
                 TabRowWithContour(listOf("齿轮", "主页", "播放"), u.icon.ordinal, { u.icon = RhythmIconType.entries[it] }, Modifier.fillMaxWidth().padding(horizontal = 12.dp))
                 SwitchPreference(u.sub, { u.sub = it }, "显示左上角辅助图标")
                 SwitchPreference(u.wave, { u.wave = it }, "显示背景波形")
-                if (u.wave) WaveformAmplitude(vm)
+                if (u.wave) {
+                    WaveformAmplitude(vm)
+                    SwitchPreference(u.waveformSmoothingEnabled, { u.waveformSmoothingEnabled = it }, "波形平滑处理")
+                }
                 TabRowWithContour(listOf("深色", "跟随系统", "浅色"), u.theme.ordinal, { u.theme = AppThemeMode.entries[it] }, Modifier.fillMaxWidth().padding(horizontal = 12.dp))
             }
             SmallTitle("节奏引擎调校")

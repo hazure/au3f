@@ -70,6 +70,7 @@ class RhythmAudioProcessor(private val queue: AudioVisualSyncQueue) : BaseAudioP
             processedFrames++
             if (filled == FFT_SIZE) {
                 analyzer.decay(HOP_SIZE.toDouble() / rate)
+                System.arraycopy(window, 0, frame.rawWaveform, 0, RAW_WAVEFORM_CAPTURE_SIZE)
                 fft.analyze(window, rate, frame)
                 frame.timeUs = us
                 frame.bpm = analyzer.bpm

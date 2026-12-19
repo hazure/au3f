@@ -7,6 +7,7 @@ class PlayerUiState {
     var theme by mutableStateOf(AppThemeMode.DARK)
     var icon by mutableStateOf(RhythmIconType.GEAR)
     var sub by mutableStateOf(true)
+    var waveformSmoothingEnabled by mutableStateOf(false)
     var wave by mutableStateOf(true)
     private var waveGain by mutableFloatStateOf(2f)
     var waveformAmplitude: Float
@@ -16,7 +17,7 @@ class PlayerUiState {
     var amplitude by mutableFloatStateOf(1f)
     var offset by mutableIntStateOf(0)
     var demo by mutableStateOf(true)
-    var title by mutableStateOf("内置示例 · 124 BPM")
+    var title by mutableStateOf("Chiptune Wave Demo (124 BPM)")
     var playing by mutableStateOf(false)
     var position by mutableLongStateOf(0)
     var duration by mutableLongStateOf(0)
