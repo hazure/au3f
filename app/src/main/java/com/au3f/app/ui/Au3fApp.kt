@@ -76,7 +76,8 @@ private fun Stage(vm: MainViewModel, palette: VisualizerPalette) {
             }
         }
     }) {
-        if (u.wave) BackgroundWaveformLayer(vm.wave, palette, vm.tick) { vm.waveformAmplitude }
+        if (u.wave) BackgroundWaveformLayer(vm.wave, palette, vm.audio, vm.waveformRevision,
+            { vm.waveformAmplitude }, { u.waveformSmoothingEnabled })
         Crossfade(u.icon, animationSpec = tween(260), label = "icon") { icon ->
             when (icon) {
                 RhythmIconType.GEAR -> RhythmGearVisualizer(vm.gear, palette, u.sub, vm.tick)

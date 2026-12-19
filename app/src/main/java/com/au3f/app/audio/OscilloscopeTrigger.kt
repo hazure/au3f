@@ -9,7 +9,10 @@ object OscilloscopeTrigger {
         if (displayCount <= 0 || displayCount >= samples.size) return 0
         val limit = samples.size - displayCount
         var peak = 0f
-        for (i in 0 until limit) peak = maxOf(peak, abs(samples[i]))
+        for (i in 0 until limit) {
+            val magnitude = abs(samples[i])
+            if (magnitude > peak) peak = magnitude
+        }
         if (peak < .005f) return 0
         val threshold = -(peak * .15f).coerceAtLeast(.01f)
         var armed = false

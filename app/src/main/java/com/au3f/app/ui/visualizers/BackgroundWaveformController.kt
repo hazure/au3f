@@ -6,22 +6,71 @@ import com.au3f.app.audio.OscilloscopeTrigger
 import kotlin.math.abs
 
 class BackgroundWaveformController {
-    val points = FloatArray(DISPLAY_POINTS)
+    val lineBuffer = FloatArray((DISPLAY_POINTS - 1) * 4)
+    val smoothY = FloatArray(DISPLAY_POINTS / 4)
+    private var lastSeq = Long.MIN_VALUE
+    private var lastAmp = Double.NaN
+    private var lastWidth = -1f
+    private var lastHeight = -1f
+    private var lastSmooth = false
+    private var start = 0
+    private var flat = true
+    internal var searches = 0L
+        private set
 
-    fun update(audio: AudioVisualState, playing: Boolean, smoothing: Boolean) {
+    // Only the draw pass owns the buffers. AudioVisualState is the UI-side snapshot.
+    fun prepare(audio: AudioVisualState, width: Float, height: Float, base: Float,
+                gain: Float, smoothing: Boolean): Boolean {
+        val amp = amplitudePx(base, gain)
+        val changed = audio.waveformSeq != lastSeq
+        if (!changed && lastAmp == amp && lastWidth == width && lastHeight == height &&
+            lastSmooth == smoothing) return false
         val samples = audio.rawWaveform
-        if (!playing || samples.none { abs(it) >= .005f }) {
-            points.fill(0f)
-            return
+        if (changed) {
+            flat = true
+            if (audio.waveformPlaying) {
+                for (i in samples.indices) {
+                    if (abs(samples[i]) >= .005f) {
+                        flat = false
+                        break
+                    }
+                }
+                if (!flat) {
+                    searches++
+                    start = OscilloscopeTrigger.findRisingEdgeStart(samples)
+                }
+            }
+            lastSeq = audio.waveformSeq
         }
-        val start = OscilloscopeTrigger.findRisingEdgeStart(samples)
-        System.arraycopy(samples, start, points, 0, DISPLAY_POINTS)
-        if (smoothing) {
-            for (i in 1 until points.lastIndex) {
-                val j = start + i
-                points[i] = (samples[j - 1] + 6f * samples[j] + samples[j + 1]) * .125f
+        if (width != lastWidth) {
+            val dx = width / (DISPLAY_POINTS - 1)
+            for (i in 0 until DISPLAY_POINTS - 1) {
+                lineBuffer[4 * i] = i * dx
+                lineBuffer[4 * i + 2] = (i + 1) * dx
             }
         }
+        lastWidth = width
+        lastHeight = height
+        lastAmp = amp
+        lastSmooth = smoothing
+        val baseline = height * .44f
+        if (smoothing) {
+            for (i in smoothY.indices) {
+                val j = start + i * 4
+                val sample = if (flat) 0f else if (i == 0 || i == smoothY.lastIndex) samples[j]
+                    else (samples[j - 4] + 6f * samples[j] + samples[j + 4]) * .125f
+                smoothY[i] = sampleY(sample, baseline, amp, height)
+            }
+        } else {
+            var prev = if (flat) baseline else sampleY(samples[start], baseline, amp, height)
+            for (i in 0 until DISPLAY_POINTS - 1) {
+                val next = if (flat) baseline else sampleY(samples[start + i + 1], baseline, amp, height)
+                lineBuffer[4 * i + 1] = prev
+                lineBuffer[4 * i + 3] = next
+                prev = next
+            }
+        }
+        return true
     }
 
     fun amplitudePx(base: Float, gain: Float): Double =

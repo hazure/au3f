@@ -13,7 +13,9 @@ class RhythmAudioProcessor(private val queue: AudioVisualSyncQueue) : BaseAudioP
     private val analyzer = RealtimeBpmAnalyzer(48000)
     private val frame = AudioVisualState()
     private val empty = AudioVisualState()
-    private var filled = HOP_SIZE
+    internal var hopSize = HOP_SIZE
+        private set
+    private var untilAnalysis = HOP_SIZE
     private var processedFrames = 0L
     private var baseMediaTimeUs = 0L
     private var rate = 48000
@@ -32,7 +34,12 @@ class RhythmAudioProcessor(private val queue: AudioVisualSyncQueue) : BaseAudioP
         baseMediaTimeUs = us
         processedFrames = 0L
         window.fill(0f)
-        filled = HOP_SIZE
+        hopSize = when {
+            rate <= 48000 -> HOP_SIZE
+            rate <= 96000 -> FFT_SIZE
+            else -> 2 * FFT_SIZE
+        }
+        untilAnalysis = hopSize
         frame.copyFrame(empty)
         analyzer.reset(rate)
     }
@@ -66,10 +73,12 @@ class RhythmAudioProcessor(private val queue: AudioVisualSyncQueue) : BaseAudioP
                 frame.isLowPassPeak = true
                 frame.peakStrength = peak
             }
-            window[filled++] = sample
+            // At high rates keep the last contiguous FFT window, never decimate PCM.
+            if (untilAnalysis <= FFT_SIZE) window[FFT_SIZE - untilAnalysis] = sample
+            untilAnalysis--
             processedFrames++
-            if (filled == FFT_SIZE) {
-                analyzer.decay(HOP_SIZE.toDouble() / rate)
+            if (untilAnalysis == 0) {
+                analyzer.decay(hopSize.toDouble() / rate)
                 System.arraycopy(window, 0, frame.rawWaveform, 0, RAW_WAVEFORM_CAPTURE_SIZE)
                 fft.analyze(window, rate, frame)
                 frame.timeUs = us
@@ -78,8 +87,8 @@ class RhythmAudioProcessor(private val queue: AudioVisualSyncQueue) : BaseAudioP
                 queue.offer(frame)
                 frame.isLowPassPeak = false
                 frame.peakStrength = 0f
-                window.copyInto(window, 0, HOP_SIZE)
-                filled = HOP_SIZE
+                if (hopSize == HOP_SIZE) System.arraycopy(window, HOP_SIZE, window, 0, HOP_SIZE)
+                untilAnalysis = hopSize
             }
         }
         val output = replaceOutputBuffer(remaining)

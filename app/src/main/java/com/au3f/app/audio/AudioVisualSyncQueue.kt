@@ -46,7 +46,8 @@ class AudioVisualSyncQueue {
             read = (read + 1) % ring.size
             size--
         }
-        if (last != null) out.copyFrame(last)
+        // Copy once while the slot is still protected against producer reuse.
+        if (last != null) out.publishFrame(last)
         out.isLowPassPeak = strongest > 0f
         out.peakStrength = strongest
         out.peakUs = onset

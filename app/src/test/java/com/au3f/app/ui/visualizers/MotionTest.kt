@@ -131,15 +131,21 @@ class BackgroundWaveformControllerTest {
         for (i in audio.rawWaveform.indices) audio.rawWaveform[i] = if (i % 100 < 50) -.4f else .4f
         val original = audio.rawWaveform.copyOf()
         assertFalse(state.waveformSmoothingEnabled)
-        wave.update(audio, true, false)
-        assertArrayEquals(original.copyOfRange(50, 562), wave.points, 0f)
-        wave.update(audio, true, true)
-        assertTrue(abs(wave.points[50]) < .4f)
+        audio.setPlaybackActive(true)
+        wave.prepare(audio, 511f, 100f, 10f, 1f, false)
+        for (i in 0 until 512) {
+            val y = wave.lineBuffer[if (i == 0) 1 else 4 * i - 1]
+            assertEquals(44f - original[50 + i] * 10, y, .00001f)
+        }
+        wave.prepare(audio, 511f, 100f, 10f, 1f, true)
+        assertTrue(wave.smoothY[12] in 40.1f..43.9f)
         assertArrayEquals(original, audio.rawWaveform, 0f)
-        wave.update(audio, false, false)
-        assertTrue(wave.points.all { it == 0f })
+        audio.setPlaybackActive(false)
+        wave.prepare(audio, 511f, 100f, 10f, 1f, false)
+        assertTrue(wave.lineBuffer.indices.all { it % 2 == 0 || wave.lineBuffer[it] == 44f })
         audio.rawWaveform.fill(.001f)
-        wave.update(audio, true, false)
-        assertTrue(wave.points.all { it == 0f })
+        audio.setPlaybackActive(true)
+        wave.prepare(audio, 511f, 100f, 10f, 1f, false)
+        assertTrue(wave.lineBuffer.indices.all { it % 2 == 0 || wave.lineBuffer[it] == 44f })
     }
 }

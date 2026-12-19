@@ -17,6 +17,7 @@ class MainViewModel(private val app: Application) : AndroidViewModel(app) {
     private val engine = PlayerController(app) { ui.error = it }
     val audio = engine.visual
     val tick = mutableLongStateOf(0L)
+    val waveformRevision = mutableLongStateOf(0L)
     val gear = GearBeatPulseController()
     val home = HomeBeatController()
     val play = PlayBeatController()
@@ -77,7 +78,10 @@ class MainViewModel(private val app: Application) : AndroidViewModel(app) {
         gear.update(dt)
         home.update(dt)
         play.update(dt)
-        wave.update(audio, player.isPlaying, ui.waveformSmoothingEnabled)
+        audio.setPlaybackActive(player.isPlaying)
+        if (ui.wave && waveformRevision.longValue != audio.waveformSeq) {
+            waveformRevision.longValue = audio.waveformSeq
+        }
         tick.longValue = now
         if (now - refreshed >= 200_000_000L) {
             refreshed = now
