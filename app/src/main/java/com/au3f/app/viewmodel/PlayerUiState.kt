@@ -2,6 +2,7 @@ package com.au3f.app.viewmodel
 
 import androidx.compose.runtime.*
 import com.au3f.app.audio.BeatTriggerMode
+import com.au3f.app.audio.BuiltinDemoTrack
 
 class PlayerUiState {
     var theme by mutableStateOf(AppThemeMode.DARK)
@@ -20,7 +21,7 @@ class PlayerUiState {
     var mode by mutableStateOf(BeatTriggerMode.BPM_LOCKED)
     var offset by mutableIntStateOf(0)
     var demo by mutableStateOf(true)
-    var title by mutableStateOf("Chiptune Wave Demo (124 BPM)")
+    var title by mutableStateOf(BuiltinDemoTrack.DEMO_TRACK_TITLE)
     var playing by mutableStateOf(false)
     var position by mutableLongStateOf(0)
     var duration by mutableLongStateOf(0)
