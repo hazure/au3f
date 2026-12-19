@@ -2,7 +2,9 @@ package com.au3f.app.audio
 
 import android.content.Context
 import android.net.Uri
+import android.util.Log
 import androidx.media3.common.*
+import androidx.media3.common.audio.ToInt16PcmAudioProcessor
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
@@ -10,7 +12,7 @@ import androidx.media3.exoplayer.audio.AudioSink
 import androidx.media3.exoplayer.audio.DefaultAudioSink
 
 @UnstableApi
-class PlayerController(context: Context) : Player.Listener {
+class PlayerController(context: Context, private val reportError: (String?) -> Unit) : Player.Listener {
     val visual = AudioVisualState()
     private val empty = AudioVisualState()
     private val queue = AudioVisualSyncQueue()
@@ -22,7 +24,7 @@ class PlayerController(context: Context) : Player.Listener {
         override fun buildAudioSink(context: Context, enableFloatOutput: Boolean,
                                     enableAudioOutputPlaybackParams: Boolean): AudioSink =
             DefaultAudioSink.Builder(context).setEnableFloatOutput(false)
-                .setAudioProcessors(arrayOf(processor)).build()
+                .setAudioProcessors(arrayOf(ToInt16PcmAudioProcessor(), processor)).build()
     }
     val player = ExoPlayer.Builder(context, factory).build().apply {
         setAudioAttributes(AudioAttributes.DEFAULT, true)
@@ -59,6 +61,15 @@ class PlayerController(context: Context) : Player.Listener {
 
     override fun onPositionDiscontinuity(oldPosition: Player.PositionInfo, newPosition: Player.PositionInfo, reason: Int) {
         anchor(newPosition.positionMs * 1000L, reason == Player.DISCONTINUITY_REASON_AUTO_TRANSITION)
+    }
+
+    override fun onPlayerError(error: PlaybackException) {
+        Log.e("Au3fPlayer", "Playback error: ${error.errorCodeName}", error)
+        reportError("播放失败 (${error.errorCodeName})")
+    }
+
+    override fun onPlayerErrorChanged(error: PlaybackException?) {
+        if (error == null) reportError(null)
     }
 
     override fun onIsPlayingChanged(isPlaying: Boolean) {

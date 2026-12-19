@@ -14,7 +14,7 @@ import kotlin.math.roundToInt
 
 class MainViewModel(private val app: Application) : AndroidViewModel(app) {
     val ui = PlayerUiState()
-    private val engine = PlayerController(app)
+    private val engine = PlayerController(app) { ui.error = it }
     val audio = engine.visual
     val tick = mutableLongStateOf(0L)
     val gear = GearBeatPulseController()
@@ -41,10 +41,10 @@ class MainViewModel(private val app: Application) : AndroidViewModel(app) {
                         if (it.moveToFirst()) it.getString(0) else null
                     } ?: "本地音频"
                 }
+                ui.error = null
                 engine.load(source, uri == null)
                 ui.demo = uri == null
                 ui.title = title
-                ui.error = null
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -80,7 +80,6 @@ class MainViewModel(private val app: Application) : AndroidViewModel(app) {
             ui.position = player.currentPosition.coerceIn(0L, ui.duration)
             ui.playing = player.playWhenReady && player.playbackState != Player.STATE_ENDED && player.playerError == null
             ui.bpm = audio.bpm.roundToInt()
-            if (player.playerError != null) ui.error = "播放失败，请重新选歌"
         }
     }
 

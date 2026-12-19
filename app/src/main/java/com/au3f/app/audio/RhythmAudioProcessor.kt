@@ -19,7 +19,7 @@ class RhythmAudioProcessor(private val queue: AudioVisualSyncQueue) : BaseAudioP
     private var rate = 48000
 
     override fun onConfigure(input: AudioProcessor.AudioFormat): AudioProcessor.AudioFormat {
-        if (input.encoding != C.ENCODING_PCM_16BIT) throw AudioProcessor.UnhandledAudioFormatException(input)
+        if (input.encoding != C.ENCODING_PCM_16BIT) return AudioProcessor.AudioFormat.NOT_SET
         return input
     }
 
@@ -47,6 +47,9 @@ class RhythmAudioProcessor(private val queue: AudioVisualSyncQueue) : BaseAudioP
     }
 
     @Synchronized override fun queueInput(inputBuffer: ByteBuffer) {
+        val remaining = inputBuffer.remaining()
+        if (remaining == 0) return
+
         val channels = inputAudioFormat.channelCount
         var index = inputBuffer.position()
         while (index + 2 * channels <= inputBuffer.limit()) {
@@ -78,6 +81,8 @@ class RhythmAudioProcessor(private val queue: AudioVisualSyncQueue) : BaseAudioP
                 filled = HOP_SIZE
             }
         }
-        replaceOutputBuffer(inputBuffer.remaining()).put(inputBuffer).flip()
+        val output = replaceOutputBuffer(remaining)
+        output.put(inputBuffer)
+        output.flip()
     }
 }
