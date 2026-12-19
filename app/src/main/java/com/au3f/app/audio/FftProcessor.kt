@@ -17,7 +17,7 @@ class FftProcessor {
 
     private fun smooth(old: Float, power: Float): Float {
         val target = (sqrt(power) * (5f / FFT_SIZE)).coerceAtMost(1f)
-        return old + (target - old) * if (target > old) .78f else .095f
+        return old + (target - old) * if (target > old) .88f else .45f
     }
 
     fun analyze(samples: FloatArray, sampleRate: Int, out: AudioVisualState) {

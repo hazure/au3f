@@ -22,7 +22,8 @@ private fun Path.trace(points: FloatArray, dx: Float, y: Float, amplitude: Float
 }
 
 @Composable
-fun BackgroundWaveformLayer(c: BackgroundWaveformController, p: VisualizerPalette, tick: LongState) {
+fun BackgroundWaveformLayer(c: BackgroundWaveformController, p: VisualizerPalette, tick: LongState,
+                            waveformAmplitude: () -> Float) {
     Box(Modifier.fillMaxSize().drawWithCache {
         val main = Path()
         val shadow = Path()
@@ -31,12 +32,13 @@ fun BackgroundWaveformLayer(c: BackgroundWaveformController, p: VisualizerPalett
         val edge = p.ink.copy(alpha = 0f)
         val brush = Brush.horizontalGradient(0f to edge, .12f to p.ink, .88f to p.ink, 1f to edge)
         val y = size.height * .44f
-        val max = minOf(size.height * .065f, 44.dp.toPx())
+        val baseAmpPx = minOf(size.height * .065f, 44.dp.toPx())
         val dx = size.width / c.main.lastIndex
         onDrawBehind {
             tick.longValue
-            main.trace(c.main, dx, y, max)
-            shadow.trace(c.shadow, dx, y, max)
+            val amp = c.amplitudePx(baseAmpPx, size.height, waveformAmplitude())
+            main.trace(c.main, dx, y, amp)
+            shadow.trace(c.shadow, dx, y, amp)
             drawPath(shadow, brush, p.shadow, style = thin)
             drawPath(main, brush, p.wave + c.pulse * .018f, style = thick)
         }

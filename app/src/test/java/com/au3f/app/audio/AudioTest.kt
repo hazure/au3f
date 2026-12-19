@@ -7,7 +7,7 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class FftProcessorTest {
-    @Test fun separatesBandsAndReleasesSlowly() {
+    @Test fun separatesBandsWithFastAttackAndRelease() {
         val fft = FftProcessor()
         for ((i, hz) in listOf(96, 900, 4800).withIndex()) {
             val s = AudioVisualState()
@@ -16,9 +16,11 @@ class FftProcessorTest {
             val levels = listOf(s.bass, s.mid, s.high)
             assertTrue(levels[i] > .6 && levels.sum() - levels[i] < .05)
             val max = s.spectrumBars.max()
+            assertEquals(.88f, levels[i], .001f)
             input.fill(0f)
             fft.analyze(input, 48000, s)
-            assertTrue(s.spectrumBars.max() in max * .8f..max * .99f)
+            assertEquals(max * .55f, s.spectrumBars.max(), .0001f)
+            assertEquals(levels[i] * .55f, listOf(s.bass, s.mid, s.high)[i], .0001f)
         }
     }
 }

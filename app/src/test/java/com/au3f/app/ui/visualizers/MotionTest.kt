@@ -2,6 +2,7 @@ package com.au3f.app.ui.visualizers
 
 import androidx.compose.ui.geometry.Offset
 import com.au3f.app.audio.AudioVisualState
+import com.au3f.app.viewmodel.PlayerUiState
 import kotlin.math.*
 import org.junit.Assert.*
 import org.junit.Test
@@ -59,6 +60,70 @@ class IconControllersTest {
 }
 
 class BackgroundWaveformControllerTest {
+    @Test fun fastAttackAtSixtyHz() {
+        val wave = BackgroundWaveformController()
+        val audio = AudioVisualState().apply { bass = 1f }
+        val dt = 1f / 60f
+        // Point 27 is near a low-band crest. Compare with its instantaneous unsmoothed target.
+        val u = 27.0 / 63
+        fun response(seconds: Float): Double {
+            val target = sin(PI * u).pow(1.6) * tanh(.72 * sin(2 * PI * u * 1.8 - 7.2 * seconds * 1.15) * 1.15)
+            return wave.main[27] / target
+        }
+        wave.update(dt, audio, true)
+        assertTrue(response(dt) > .60)
+        wave.update(dt, audio, true)
+        assertTrue(response(2 * dt) > .83)
+        // Sample at 40 ms between the second and third 60 Hz frames.
+        wave.update(.040f - 2 * dt, audio, true)
+        assertTrue(response(.040f) > .85)
+        val before = wave.main[27]
+        audio.bass = 0f
+        wave.update(dt, audio, true)
+        assertTrue(wave.main[27] / before in .62f.. .64f)
+    }
+
+    @Test fun gainBoundsPauseAndResume() {
+        val state = PlayerUiState()
+        assertEquals(2f, state.waveformAmplitude, 0f)
+        state.waveformAmplitude = 9f
+        assertEquals(5f, state.waveformAmplitude, 0f)
+        state.waveformAmplitude = -1f
+        assertEquals(2f, state.waveformAmplitude, 0f)
+        state.waveformAmplitude = Float.NaN
+        assertEquals(2f, state.waveformAmplitude, 0f)
+        val wave = BackgroundWaveformController()
+        val audio = AudioVisualState()
+        wave.update(.03f, audio, true)
+        assertEquals(132f, wave.amplitudePx(44f, 800f, 5f), .001f)
+        wave.update(.03f, audio, true)
+        assertEquals(88f, wave.amplitudePx(44f, 800f, 2f), .001f)
+        assertEquals(154f, wave.amplitudePx(44f, 800f, 3.5f), .001f)
+        assertEquals(220f, wave.amplitudePx(44f, 800f, 5f), .001f)
+        wave.update(.01f, audio, false)
+        assertEquals(44f, wave.amplitudePx(44f, 800f, 5f), 0f)
+    }
+
+    @Test fun strongMixStaysRoundedAndBeatExpires() {
+        val wave = BackgroundWaveformController()
+        val audio = AudioVisualState().apply {
+            bass = 1f; mid = 1f; high = 1f; spectrumBars.fill(1f)
+        }
+        wave.onBeat(1f)
+        repeat(120) { frame ->
+            wave.update(.01f, audio, true)
+            if (frame == 0) assertEquals(1f, wave.pulse, 0f)
+            if (frame == 7) assertEquals(.125f, wave.pulse, .001f)
+            if (frame >= 15) assertEquals(0f, wave.pulse, 0f)
+            for (a in listOf(wave.main, wave.shadow)) {
+                assertTrue(a.all { it.isFinite() && abs(it) < 1f })
+                assertEquals(0f, a.first(), 0f)
+                assertEquals(0f, a.last(), 0f)
+                assertFalse(a.indices.drop(1).any { abs(a[it]) > .7f && a[it] == a[it - 1] })
+            }
+        }
+    }
+
     @Test fun edgesRestLagAndLimits() {
         val wave = BackgroundWaveformController()
         val audio = AudioVisualState()

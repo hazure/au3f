@@ -26,6 +26,7 @@ fun SettingsBottomSheet(vm: MainViewModel, show: Boolean, close: () -> Unit) {
                 TabRowWithContour(listOf("齿轮", "主页", "播放"), u.icon.ordinal, { u.icon = RhythmIconType.entries[it] }, Modifier.fillMaxWidth().padding(horizontal = 12.dp))
                 SwitchPreference(u.sub, { u.sub = it }, "显示左上角辅助图标")
                 SwitchPreference(u.wave, { u.wave = it }, "显示背景波形")
+                if (u.wave) WaveformAmplitude(vm)
                 TabRowWithContour(listOf("深色", "跟随系统", "浅色"), u.theme.ordinal, { u.theme = AppThemeMode.entries[it] }, Modifier.fillMaxWidth().padding(horizontal = 12.dp))
             }
             SmallTitle("节奏引擎调校")
@@ -40,6 +41,19 @@ fun SettingsBottomSheet(vm: MainViewModel, show: Boolean, close: () -> Unit) {
             SmallTitle("实时音频监控")
             Card(Modifier.fillMaxWidth(), insideMargin = PaddingValues(16.dp)) { Monitor(vm) }
         }
+    }
+}
+
+@Composable
+private fun WaveformAmplitude(vm: MainViewModel) {
+    val gain = vm.waveformAmplitude
+    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 16.dp)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text("背景波形幅度")
+            Text("${(gain * 100).roundToInt()}%")
+        }
+        Slider(gain, { vm.waveformAmplitude = (it * 10).roundToInt() / 10f },
+            Modifier.fillMaxWidth().padding(top = 10.dp), valueRange = 2f..5f, steps = 29)
     }
 }
 

@@ -8,6 +8,10 @@ class PlayerUiState {
     var icon by mutableStateOf(RhythmIconType.GEAR)
     var sub by mutableStateOf(true)
     var wave by mutableStateOf(true)
+    private var waveGain by mutableFloatStateOf(2f)
+    var waveformAmplitude: Float
+        get() = waveGain
+        set(value) { waveGain = if (value.isNaN()) 2f else value.coerceIn(2f, 5f) }
     var mode by mutableStateOf(BeatTriggerMode.BPM_LOCKED)
     var amplitude by mutableFloatStateOf(1f)
     var offset by mutableIntStateOf(0)

@@ -21,6 +21,9 @@ class MainViewModel(private val app: Application) : AndroidViewModel(app) {
     val home = HomeBeatController()
     val play = PlayBeatController()
     val wave = BackgroundWaveformController()
+    var waveformAmplitude: Float
+        get() = ui.waveformAmplitude
+        set(value) { ui.waveformAmplitude = value }
     private var request: Job? = null
     private var demoUri: Uri? = null
     private var last = 0L
@@ -67,7 +70,7 @@ class MainViewModel(private val app: Application) : AndroidViewModel(app) {
             gear.trigger(audio.bpm, strength)
             home.trigger(strength)
             play.trigger(strength)
-            wave.pulse = strength
+            wave.onBeat(strength)
         }
         gear.update(dt)
         home.update(dt)
