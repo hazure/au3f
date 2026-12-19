@@ -21,6 +21,9 @@ class MainViewModel(private val app: Application) : AndroidViewModel(app) {
     val home = HomeBeatController()
     val play = PlayBeatController()
     val wave = BackgroundWaveformController()
+    var gearKickbackAmplitude: Float
+        get() = ui.gearKickbackAmplitude
+        set(value) { ui.gearKickbackAmplitude = value }
     var waveformAmplitude: Float
         get() = ui.waveformAmplitude
         set(value) { ui.waveformAmplitude = value }
@@ -66,7 +69,7 @@ class MainViewModel(private val app: Application) : AndroidViewModel(app) {
         val player = engine.player
         if (sequence != audio.beat.sequence) {
             sequence = audio.beat.sequence
-            val strength = audio.beat.strength * ui.amplitude
+            val strength = gearKickbackAmplitude
             gear.trigger(audio.bpm, strength)
             home.trigger(strength)
             play.trigger(strength)

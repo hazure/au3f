@@ -15,7 +15,12 @@ abstract class PulsePool {
     fun trigger(strength: Float) {
         sign = -sign
         age = 0f
-        amp = strength.safe(1f).coerceIn(.5f, 1.8f)
+        amp = strength.safe(2f).coerceAtLeast(0f)
+        if (amp == 0f) {
+            age = 1f
+            ages.fill(1f)
+            return
+        }
         ages[next] = 0f
         strengths[next] = amp
         next = (next + 1) % 3
@@ -39,9 +44,9 @@ class HomeBeatController : PulsePool() {
         super.update(delta)
         val press = smooth(age / .015f) * (1 - smooth((age - .015f) / .065f)) * amp
         val lift = smooth((age - .015f) / .09f) * (1 - smooth((age - .105f) / .22f))
-        y = 3.5f * sin(phase) - 5 * lift * amp
-        height = 1 + .008f * sin(phase) - .067f * press + .036f * lift * amp
-        width = 1 + .008f * sin(phase) + .04f * press
+        y = (3.5f * sin(phase) - 5 * lift * amp).safe()
+        height = (1 + .008f * sin(phase) - .067f * press + .036f * lift * amp).coerceAtLeast(.15f)
+        width = (1 + .008f * sin(phase) + .04f * press).coerceAtLeast(.15f)
         nod = sign * 2.2f * lift
         sub = 1 - .008f * sin(phase * .5f)
     }

@@ -24,6 +24,9 @@ class BackgroundWaveformController {
         }
     }
 
+    fun amplitudePx(base: Float, gain: Float): Double =
+        base.toDouble() * gain.safe(1f).coerceAtLeast(0f)
+
     fun sampleY(sample: Float, baseline: Float, amplitude: Double, height: Float): Float {
         val displacement = sample * amplitude
         if (!displacement.isFinite()) return baseline

@@ -3,7 +3,14 @@ package com.au3f.app.ui.components
 import android.graphics.Paint
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.*
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.*
 import androidx.compose.ui.graphics.*
@@ -20,14 +27,18 @@ import kotlin.math.roundToInt
 fun SettingsBottomSheet(vm: MainViewModel, show: Boolean, close: () -> Unit) {
     val u = vm.ui
     OverlayBottomSheet(show = show, title = "律动设置", onDismissRequest = close) {
-        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 20.dp)) {
+        Column(Modifier.fillMaxWidth().imePadding().verticalScroll(rememberScrollState()).padding(bottom = 20.dp)) {
             SmallTitle("视觉与主题")
             Card(Modifier.fillMaxWidth(), insideMargin = PaddingValues(vertical = 12.dp)) {
                 TabRowWithContour(listOf("齿轮", "主页", "播放"), u.icon.ordinal, { u.icon = RhythmIconType.entries[it] }, Modifier.fillMaxWidth().padding(horizontal = 12.dp))
                 SwitchPreference(u.sub, { u.sub = it }, "显示左上角辅助图标")
                 SwitchPreference(u.wave, { u.wave = it }, "显示背景波形")
                 if (u.wave) {
-                    WaveformAmplitude(vm)
+                    Box(Modifier.padding(horizontal = 16.dp)) {
+                        UnlimitedPercentControl("背景波形幅度", vm.waveformAmplitude, .5f, 3f) {
+                            vm.waveformAmplitude = it
+                        }
+                    }
                     SwitchPreference(u.waveformSmoothingEnabled, { u.waveformSmoothingEnabled = it }, "波形平滑处理")
                 }
                 TabRowWithContour(listOf("深色", "跟随系统", "浅色"), u.theme.ordinal, { u.theme = AppThemeMode.entries[it] }, Modifier.fillMaxWidth().padding(horizontal = 12.dp))
@@ -35,8 +46,9 @@ fun SettingsBottomSheet(vm: MainViewModel, show: Boolean, close: () -> Unit) {
             SmallTitle("节奏引擎调校")
             Card(Modifier.fillMaxWidth(), insideMargin = PaddingValues(16.dp)) {
                 TabRowWithContour(listOf("BPM 锁相", "低通直触"), u.mode.ordinal, { u.mode = BeatTriggerMode.entries[it] }, Modifier.fillMaxWidth())
-                Text("齿轮卡回与律动幅度 · ${(u.amplitude * 100).roundToInt()}%", Modifier.padding(vertical = 12.dp))
-                Slider(u.amplitude, { u.amplitude = it }, Modifier.fillMaxWidth(), valueRange = .5f..1.8f)
+                UnlimitedPercentControl("齿轮卡回与律动幅度", vm.gearKickbackAmplitude, 2f, 5f) {
+                    vm.gearKickbackAmplitude = it
+                }
                 Text("音画延迟补偿 · ${if (u.offset > 0) "+" else ""}${u.offset} ms", Modifier.padding(vertical = 12.dp))
                 Slider(u.offset.toFloat(), { u.offset = (it / 5).roundToInt() * 5 }, Modifier.fillMaxWidth(), valueRange = -300f..300f, steps = 119)
                 Text("左滑画面变晚（适配蓝牙）· 右滑画面提前", Modifier.padding(top = 8.dp), fontSize = 12.sp)
@@ -48,15 +60,41 @@ fun SettingsBottomSheet(vm: MainViewModel, show: Boolean, close: () -> Unit) {
 }
 
 @Composable
-private fun WaveformAmplitude(vm: MainViewModel) {
-    val gain = vm.waveformAmplitude
-    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 16.dp)) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text("背景波形幅度")
-            Text("${(gain * 100).roundToInt()}%")
+private fun UnlimitedPercentControl(title: String, gain: Float, min: Float, max: Float, applyGain: (Float) -> Unit) {
+    val input = rememberTextFieldState()
+    val focus = LocalFocusManager.current
+    var invalid by remember { mutableStateOf(false) }
+    fun submit() {
+        val value = parsePercent(input.text.toString())
+        invalid = value == null
+        if (value != null) {
+            applyGain(value)
+            focus.clearFocus(force = true)
         }
-        Slider(gain, { vm.waveformAmplitude = (it * 10).roundToInt() / 10f },
-            Modifier.fillMaxWidth().padding(top = 10.dp), valueRange = 2f..5f, steps = 29)
+    }
+    Column(Modifier.fillMaxWidth().padding(vertical = 12.dp)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text(title, Modifier.weight(1f))
+            Text("${percentLabel(gain)}%", color = MiuixTheme.colorScheme.primary)
+        }
+        Slider(gain.coerceIn(min, max), {
+            val next = (it * 10).roundToInt() / 10f
+            applyGain(next)
+            input.setTextAndPlaceCursorAtEnd(percentLabel(next))
+            invalid = false
+        }, Modifier.fillMaxWidth().padding(vertical = 10.dp), valueRange = min..max,
+            steps = ((max - min) * 10).roundToInt() - 1)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+            TextField(state = input, modifier = Modifier.weight(1f), label = "自定义 %（无上限）",
+                useLabelAsPlaceholder = true, lineLimits = TextFieldLineLimits.SingleLine,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
+                onKeyboardAction = { submit() })
+            Button(onClick = { submit() }, minWidth = 64.dp, insideMargin = PaddingValues(horizontal = 12.dp)) {
+                Text("应用")
+            }
+        }
+        if (invalid) Text("请输入有效的非负百分比", fontSize = 13.sp, color = MiuixTheme.colorScheme.primary)
     }
 }
 

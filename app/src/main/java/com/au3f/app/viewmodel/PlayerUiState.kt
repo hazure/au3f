@@ -9,12 +9,15 @@ class PlayerUiState {
     var sub by mutableStateOf(true)
     var waveformSmoothingEnabled by mutableStateOf(false)
     var wave by mutableStateOf(true)
-    private var waveGain by mutableFloatStateOf(2f)
+    private var waveGain by mutableFloatStateOf(1f)
     var waveformAmplitude: Float
         get() = waveGain
-        set(value) { waveGain = if (value.isNaN()) 2f else value.coerceIn(2f, 5f) }
+        set(value) { if (value.isFinite() && value >= 0f) waveGain = value }
+    private var gearGain by mutableFloatStateOf(2f)
+    var gearKickbackAmplitude: Float
+        get() = gearGain
+        set(value) { if (value.isFinite() && value >= 0f) gearGain = value }
     var mode by mutableStateOf(BeatTriggerMode.BPM_LOCKED)
-    var amplitude by mutableFloatStateOf(1f)
     var offset by mutableIntStateOf(0)
     var demo by mutableStateOf(true)
     var title by mutableStateOf("Chiptune Wave Demo (124 BPM)")
@@ -24,3 +27,18 @@ class PlayerUiState {
     var bpm by mutableIntStateOf(0)
     var error by mutableStateOf<String?>(null)
 }
+
+private val percentSyntax = Regex("[0-9]+(?:[.][0-9]+)?")
+
+fun parsePercent(text: String): Float? {
+    val digits = text.trim()
+    if (!percentSyntax.matches(digits)) return null
+    val percent = digits.toFloatOrNull() ?: return null
+    if (!percent.isFinite()) return null
+    val gain = percent / 100f
+    if (gain == 0f && digits.any { it in '1'..'9' }) return null
+    return gain
+}
+
+fun percentLabel(gain: Float): String = gain.toString().toBigDecimal().movePointRight(2)
+    .stripTrailingZeros().toPlainString()

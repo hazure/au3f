@@ -13,8 +13,8 @@ class PlayBeatController : PulsePool() {
     }
     override fun update(delta: Float) {
         super.update(delta)
-        x = 3 * sin(phase) + push(age) * amp
-        size = 1 + .01f * sin(phase)
-        echo = push(age - .06f) * amp * .42f
+        x = (3 * sin(phase) + push(age) * amp).safe()
+        size = (1 + .01f * sin(phase)).coerceAtLeast(.15f)
+        echo = (push(age - .06f) * amp * .42f).safe()
     }
 }

@@ -18,11 +18,11 @@ fun BackgroundWaveformLayer(c: BackgroundWaveformController, p: VisualizerPalett
         val rawPath = Path()
         val stroke = Stroke(1.4.dp.toPx(), cap = StrokeCap.Butt, join = StrokeJoin.Bevel)
         val baseline = size.height * .44f
-        val base = minOf(size.height * .065f, 44.dp.toPx())
+        val base = minOf(size.height * .11f, 72.dp.toPx())
         val dx = size.width / c.points.lastIndex
         onDrawBehind {
             tick.longValue
-            val amplitude = base.toDouble() * waveformAmplitude()
+            val amplitude = c.amplitudePx(base, waveformAmplitude())
             rawPath.rewind()
             rawPath.moveTo(0f, c.sampleY(c.points[0], baseline, amplitude, size.height))
             for (i in 1..c.points.lastIndex) {
