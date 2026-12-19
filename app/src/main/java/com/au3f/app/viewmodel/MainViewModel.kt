@@ -1,0 +1,88 @@
+package com.au3f.app.viewmodel
+
+import android.app.Application
+import android.net.Uri
+import android.provider.OpenableColumns
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import androidx.media3.common.Player
+import com.au3f.app.audio.*
+import com.au3f.app.ui.visualizers.*
+import kotlinx.coroutines.*
+import kotlin.math.roundToInt
+
+class MainViewModel(private val app: Application) : AndroidViewModel(app) {
+    val ui = PlayerUiState()
+    private val engine = PlayerController(app)
+    val audio = engine.visual
+    val tick = mutableLongStateOf(0L)
+    val gear = GearBeatPulseController()
+    val home = HomeBeatController()
+    val play = PlayBeatController()
+    val wave = BackgroundWaveformController()
+    private var request: Job? = null
+    private var demoUri: Uri? = null
+    private var last = 0L
+    private var sequence = 0L
+    private var refreshed = 0L
+
+    init { load(null) }
+
+    fun load(uri: Uri?) {
+        request?.cancel()
+        request = viewModelScope.launch {
+            try {
+                val source = uri ?: demoUri ?: withContext(Dispatchers.IO) {
+                    Uri.fromFile(BuiltinDemoTrack.create(app.cacheDir))
+                }.also { demoUri = it }
+                val title = if (uri == null) "内置示例 · 124 BPM" else withContext(Dispatchers.IO) {
+                    app.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
+                        if (it.moveToFirst()) it.getString(0) else null
+                    } ?: "本地音频"
+                }
+                engine.load(source, uri == null)
+                ui.demo = uri == null
+                ui.title = title
+                ui.error = null
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                ui.error = "无法打开音频，请重新选歌"
+            }
+        }
+    }
+
+    fun toggle() = engine.toggle()
+    fun seek(ms: Long) = engine.player.seekTo(ms.coerceIn(0L, ui.duration))
+
+    fun frame(now: Long) {
+        val dt = if (last == 0L) 0f else (now - last) * 1e-9f
+        last = now
+        engine.frame(now, ui.offset, ui.mode)
+        val player = engine.player
+        if (sequence != audio.beat.sequence) {
+            sequence = audio.beat.sequence
+            val strength = audio.beat.strength * ui.amplitude
+            gear.trigger(audio.bpm, strength)
+            home.trigger(strength)
+            play.trigger(strength)
+            wave.pulse = strength
+        }
+        gear.update(dt)
+        home.update(dt)
+        play.update(dt)
+        wave.update(dt, audio, player.isPlaying)
+        tick.longValue = now
+        if (now - refreshed >= 200_000_000L) {
+            refreshed = now
+            ui.duration = player.duration.coerceAtLeast(0)
+            ui.position = player.currentPosition.coerceIn(0L, ui.duration)
+            ui.playing = player.playWhenReady && player.playbackState != Player.STATE_ENDED && player.playerError == null
+            ui.bpm = audio.bpm.roundToInt()
+            if (player.playerError != null) ui.error = "播放失败，请重新选歌"
+        }
+    }
+
+    override fun onCleared() { engine.release() }
+}
