@@ -1,0 +1,19 @@
+[versions]
+agp = "9.5.3"
+kotlin = "2.4.20"
+miuix = "0.9.4"
+
+[plugins]
+application = { id = "com.android.application", version.ref = "agp" }
+compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
+
+[libraries]
+kotlin-plugin = { module = "org.jetbrains.kotlin:kotlin-gradle-plugin", version.ref = "kotlin" }
+compose-bom = { module = "androidx.compose:compose-bom", version = "2026.06.01" }
+compose-foundation = { module = "androidx.compose.foundation:foundation" }
+activity = { module = "androidx.activity:activity-compose", version = "1.13.0" }
+miuix-ui = { module = "top.yukonga.miuix.kmp:miuix-ui-android", version.ref = "miuix" }
+miuix-preference = { module = "top.yukonga.miuix.kmp:miuix-preference-android", version.ref = "miuix" }
+miuix-icons = { module = "top.yukonga.miuix.kmp:miuix-icons-android", version.ref = "miuix" }
+exo = { module = "androidx.media3:media3-exoplayer", version = "1.11.1" }
+junit = { module = "junit:junit", version = "4.13.2" }
